@@ -1,0 +1,173 @@
+<div class="cm-page cm-animate-in">
+  <cm-page-header title="Skill tracker" subtitle="Interactive constellation of your static-check coverage across the five C# skill areas.">
+    <a routerLink="/submit" class="btn btn-primary btn-sm"><cm-icon name="code" [size]="15" /> Practise a skill</a>
+  </cm-page-header>
+
+  @switch (vm.status()) {
+    @case ('error') { <cm-error-state [problem]="vm.error()" title="We couldn't load your skills" (retry)="load()" /> }
+    @case ('success') {
+      @if (vm.data(); as v) {
+        @if (v.analytics.totalSubmissions === 0) {
+          <cm-empty-state icon="target" title="No skills tracked yet" message="Submit code tagged with a topic and its card will fill in with your attempts and average score.">
+            <a routerLink="/submit" class="btn btn-primary mt-1">Submit code</a>
+          </cm-empty-state>
+        } @else {
+          <!-- Interactive 3D Skill Constellation + Inspector -->
+          <section class="cm-card cm-card-body mb-4 cm-grid-surface cm-glass-spot" cmGlassSpot aria-label="Skill constellation">
+            <div class="row g-4 align-items-center">
+              <div class="col-12 col-lg-7">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div>
+                    <h2 class="cm-card-title mb-1">3D Skill Constellation</h2>
+                    <div class="small text-muted-cm">Click an orbiting node or select a skill pill to inspect live metrics</div>
+                  </div>
+                  <span class="cm-source">analytics api</span>
+                </div>
+                <div class="rounded-4 border overflow-hidden"
+                     style="height:310px;background:rgba(9,11,24,0.62);border-color:rgba(169,155,255,0.16)!important">
+                  <cm-three-scene
+                    variant="constellation"
+                    [interactive]="true"
+                    [skills]="constellationNodes()"
+                    [selectedTopic]="activeTopic()"
+                    (topicSelected)="selectTopic($event)" />
+                </div>
+              </div>
+
+              <div class="col-12 col-lg-5">
+                <div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Select skill to inspect">
+                  @for (s of skills(); track s.topic) {
+                    <button type="button" class="cm-topic" [class.on]="activeTopic() === s.topic"
+                            role="tab" [attr.aria-selected]="activeTopic() === s.topic"
+                            (click)="selectTopic(s.topic)">
+                      {{ s.meta.shortLabel }}
+                    </button>
+                  }
+                </div>
+
+                @if (activeSkill(); as act) {
+                  <div class="p-3 rounded-4 border" style="background:rgba(9,11,24,0.68);border-color:rgba(169,155,255,0.22)!important">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div>
+                        <span class="cm-badge mb-2" [style.background]="act.meta.pastelBg" [style.color]="act.meta.pastelInk">{{ act.meta.shortLabel }}</span>
+                        <h3 class="h5 mb-0">{{ act.topic }}</h3>
+                      </div>
+                      @if (act.average !== null) {
+                        <cm-score-ring [score]="act.average" [size]="88" subtitle="avg" />
+                      }
+                    </div>
+                    <p class="small text-muted-cm mb-3">{{ act.description }}</p>
+                    <div class="d-flex gap-4 mb-3">
+                      <div>
+                        <div class="small text-muted-cm">Attempts</div>
+                        <div class="h5 mb-0 fw-bold tnum">{{ act.attempts === null ? '—' : act.attempts }}</div>
+                      </div>
+                      <div>
+                        <div class="small text-muted-cm">Status</div>
+                        <div class="mt-1">
+                          @if (act.attempts === 0) { <span class="cm-badge neutral">Not attempted</span> }
+                          @else if (act.isWeakest) { <span class="cm-badge bad">Weakest</span> }
+                          @else if (act.average !== null) {
+                            <span class="cm-badge" [class]="'cm-badge ' + (bandOf(act.average) === 'good' ? 'good' : bandOf(act.average) === 'fair' ? 'warn' : 'bad')">
+                              {{ bandLabel(bandOf(act.average)) }}
+                            </span>
+                          } @else {
+                            <span class="cm-badge accent">Practised</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <a routerLink="/submit" [queryParams]="{ topic: act.topic }" class="btn btn-primary btn-sm w-100">
+                      Practise {{ act.topic }} <cm-icon name="arrow" [size]="14" />
+                    </a>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+          <!-- Detailed Skill Cards -->
+          <div class="cm-grid two mb-4" [cmStagger]="skills().length">
+            @for (s of skills(); track s.topic) {
+              <article class="cm-card cm-card-body cm-card-interactive d-flex flex-column justify-content-between"
+                       cmGlassSpot data-stagger (mouseenter)="selectTopic(s.topic)">
+                <div>
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="cm-badge" [style.background]="s.meta.pastelBg" [style.color]="s.meta.pastelInk">{{ s.meta.shortLabel }}</span>
+                      <h2 class="h5 mb-0">{{ s.topic }}</h2>
+                    </div>
+                    @if (s.attempts === 0) { <span class="cm-badge neutral">Not attempted</span> }
+                    @else if (s.isWeakest) { <span class="cm-badge bad">Weakest</span> }
+                    @else if (s.average !== null) {
+                      <span class="cm-badge" [class]="'cm-badge ' + (bandOf(s.average) === 'good' ? 'good' : bandOf(s.average) === 'fair' ? 'warn' : 'bad')">
+                        {{ bandLabel(bandOf(s.average)) }}
+                      </span>
+                    }
+                  </div>
+                  <p class="small text-muted-cm mb-3">{{ s.description }}</p>
+                </div>
+
+                <div>
+                  <div class="d-flex gap-4 mb-2">
+                    <div>
+                      <div class="small text-muted-cm">Attempts</div>
+                      <div class="h4 mb-0 fw-bold tnum">{{ s.attempts === null ? '—' : s.attempts }}</div>
+                    </div>
+                    <div>
+                      <div class="small text-muted-cm">Average score</div>
+                      <div class="h4 mb-0 fw-bold tnum">
+                        {{ s.average === null ? '—' : (s.average | number: '1.0-0') }}@if (s.average !== null) { <span class="fs-6 text-muted-cm fw-normal">/100</span> }
+                      </div>
+                    </div>
+                  </div>
+                  @if (s.average !== null) {
+                    <div class="bar-track mb-3"><div class="bar-fill" [class]="'bar-fill ' + bandOf(s.average)" [style.width.%]="s.average"></div></div>
+                  } @else if (s.attempts !== 0) {
+                    <p class="small text-muted-cm mb-3">Average not provided for this topic (only the 3 lowest averages are returned).</p>
+                  } @else {
+                    <p class="small text-muted-cm mb-3">No submissions tagged with {{ s.topic }} yet.</p>
+                  }
+                  <a routerLink="/submit" [queryParams]="{ topic: s.topic }" class="btn btn-soft btn-sm">
+                    Practise {{ s.topic }} <cm-icon name="arrow" [size]="14" />
+                  </a>
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (partial()) {
+            <div class="cm-notice info mb-4" role="note">
+              <cm-icon name="info" />
+              <div>The analytics API currently reports average scores for your <strong>three lowest-scoring topics</strong> only, so higher-scoring topics show attempts without an average. Attempt counts come directly from the API.</div>
+            </div>
+          }
+
+          <div class="cm-card cm-card-body mb-4" cmGlassSpot>
+            <div class="cm-card-head">
+              <div>
+                <h2 class="cm-card-title mb-1">Improvement over time</h2>
+                <div class="small text-muted-cm">Overall static-check score per submission (not per topic)</div>
+              </div>
+              <div class="d-flex gap-2 align-items-center">
+                <span class="cm-source">analytics api</span>
+                <span class="cm-badge" [class]="'cm-badge ' + trendBadge(v.analytics.trend.direction)">{{ trendLabel(v.analytics.trend.direction) }}</span>
+              </div>
+            </div>
+            <cm-trend-chart [points]="v.analytics.trend.points" />
+            @if (v.analytics.trend.direction === 'InsufficientData') {
+              <p class="small text-muted-cm mb-0 mt-2">Submit at least 3 solutions to see a trend direction.</p>
+            } @else {
+              <p class="small text-muted-cm mb-0 mt-2">
+                Early submissions averaged <strong>{{ v.analytics.trend.firstAverage | number: '1.0-0' }}</strong>; recent ones average <strong>{{ v.analytics.trend.recentAverage | number: '1.0-0' }}</strong>.
+              </p>
+            }
+          </div>
+
+          <cm-static-notice />
+        }
+      }
+    }
+    @default { <cm-loading variant="cards" label="Loading skills" /> }
+  }
+</div>

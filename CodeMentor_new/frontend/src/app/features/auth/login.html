@@ -1,0 +1,55 @@
+<div [cmStagger]="true">
+  <div class="mb-4" data-stagger>
+    <span class="cm-badge accent mb-2"><cm-icon name="terminal" [size]="12" /> Student workspace</span>
+    <h1 class="mb-1">Welcome <span class="cm-gradient-text">back</span></h1>
+    <p class="text-muted-cm mb-0 small">Sign in to submit C# code and track your skill growth.</p>
+  </div>
+
+  @if (reason() === 'expired' && !error()) {
+    <div class="cm-notice warn mb-3" role="status"><cm-icon name="info" /><div>Your session ended. Please sign in again.</div></div>
+  }
+  @if (error(); as err) {
+    <div class="cm-notice bad mb-3" role="alert">
+      <cm-icon name="alert" />
+      <div>{{ err.code === 'invalid_credentials' ? 'Invalid email or password.' : err.message }}</div>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3" data-stagger>
+      <label class="form-label" for="email">Email</label>
+      <input id="email" type="email" class="form-control" formControlName="email" autocomplete="username"
+             [class.is-invalid]="invalid('email')" [attr.aria-invalid]="invalid('email')" placeholder="you@college.edu" />
+      @if (invalid('email')) {
+        <div class="invalid-feedback">
+          @if (form.controls.email.hasError('required')) { Email is required. } @else { Enter a valid email address. }
+        </div>
+      }
+    </div>
+
+    <div class="mb-4" data-stagger>
+      <label class="form-label d-flex justify-content-between align-items-center" for="password">
+        <span>Password</span>
+        <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                (click)="showPassword.set(!showPassword())">
+          <cm-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="14" />
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+      </label>
+      <input id="password" [type]="showPassword() ? 'text' : 'password'" class="form-control" formControlName="password"
+             autocomplete="current-password" [class.is-invalid]="invalid('password')" placeholder="Enter your password" />
+      @if (invalid('password')) { <div class="invalid-feedback">Password is required.</div> }
+    </div>
+
+    <div data-stagger>
+      <button class="btn btn-primary w-100 py-2" type="submit" [disabled]="submitting()">
+        @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Signing in… }
+        @else { Sign in <cm-icon name="arrow" [size]="16" /> }
+      </button>
+    </div>
+  </form>
+
+  <p class="text-center text-muted-cm small mt-4 mb-0" data-stagger>
+    New to CodeMentor? <a routerLink="/register" class="fw-650">Create an account</a>
+  </p>
+</div>

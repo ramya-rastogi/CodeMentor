@@ -1,0 +1,198 @@
+﻿/* ============================================================
+   CodeMentor â€” Dark Cinematic + Lavender/Blue 3D + Liquid Glass
+   Bootstrap 5 CSS loads first via angular.json; this stylesheet
+   defines the full dark futuristic design system, tokens, glass
+   surfaces, gradients, typography, controls, and motion rules.
+   ============================================================ */
+:root {
+  /* Core Brand & Cinematic Palette */
+  --cm-midnight: #090B18;
+  --cm-navy: #11162B;
+  --cm-elevated: #191F38;
+
+  --cm-lavender-solid: #A99BFF;
+  --cm-blue-solid: #78B7FF;
+  --cm-cyan-solid: #7BE3E0;
+  --cm-white: #F4F4FF;
+  --cm-muted: #929BB8;
+
+  /* Translucent Topic & Accents */
+  --cm-lavender: rgba(169, 155, 255, 0.14);
+  --cm-lavender-soft: rgba(169, 155, 255, 0.09);
+  --cm-lavender-ink: #D8D1FF;
+
+  --cm-blue: rgba(120, 183, 255, 0.14);
+  --cm-blue-soft: rgba(120, 183, 255, 0.09);
+  --cm-blue-ink: #BEDDFF;
+
+  --cm-mint: rgba(123, 227, 224, 0.14);
+  --cm-mint-soft: rgba(123, 227, 224, 0.09);
+  --cm-mint-ink: #A6F5F2;
+
+  --cm-peach: rgba(255, 138, 160, 0.14);
+  --cm-peach-soft: rgba(255, 138, 160, 0.09);
+  --cm-peach-ink: #FFC0CD;
+
+  --cm-butter: rgba(247, 185, 85, 0.15);
+  --cm-butter-soft: rgba(247, 185, 85, 0.09);
+  --cm-butter-ink: #FFD996;
+
+  /* Neutrals & Surfaces */
+  --cm-cloud: var(--cm-midnight);
+  --cm-bg: var(--cm-midnight);
+  --cm-surface: rgba(17, 22, 43, 0.72);
+  --cm-surface-2: rgba(25, 31, 56, 0.78);
+  --cm-surface-solid: #11162B;
+  --cm-surface-glass: rgba(17, 22, 43, 0.66);
+  --cm-surface-glass-strong: rgba(25, 31, 56, 0.84);
+
+  /* Ink & Specular Borders */
+  --cm-ink: #F4F4FF;
+  --cm-ink-2: #D4DAF0;
+  --cm-border: rgba(169, 155, 255, 0.14);
+  --cm-border-subtle: rgba(244, 244, 255, 0.07);
+  --cm-border-strong: rgba(120, 183, 255, 0.34);
+  --cm-highlight: inset 0 1px 0 rgba(244, 244, 255, 0.09);
+
+  /* Primary Gradient & Accent */
+  --cm-accent: #A99BFF;
+  --cm-accent-strong: #8776FF;
+  --cm-accent-soft: rgba(169, 155, 255, 0.13);
+  --cm-gradient-brand: linear-gradient(135deg, #A99BFF 0%, #78B7FF 52%, #7BE3E0 100%);
+  --cm-gradient-cta: linear-gradient(135deg, #8A7AFF 0%, #5B9DFF 55%, #46C9D4 100%);
+  --cm-gradient-surface: linear-gradient(145deg, rgba(25, 31, 56, 0.78) 0%, rgba(13, 17, 36, 0.72) 100%);
+
+  /* Semantic Statuses (high contrast on dark midnight/navy) */
+  --cm-good: #7BE3E0;
+  --cm-good-soft: rgba(123, 227, 224, 0.13);
+  --cm-good-bar: #5ADCC9;
+
+  --cm-warn: #F7C266;
+  --cm-warn-soft: rgba(247, 185, 85, 0.14);
+  --cm-warn-bar: #F5B142;
+
+  --cm-bad: #FF8A9E;
+  --cm-bad-soft: rgba(255, 122, 138, 0.14);
+  --cm-bad-bar: #FF6B84;
+
+  --cm-neutral: #B3BBD6;
+  --cm-neutral-soft: rgba(146, 155, 184, 0.14);
+
+  /* Dark Developer Editor Surface */
+  --cm-editor-bg: #070914;
+  --cm-editor-gutter: #0D1124;
+  --cm-editor-border: rgba(169, 155, 255, 0.18);
+  --cm-editor-text: #EEF0FF;
+  --cm-editor-muted: #6C769B;
+
+  /* Shape, Elevation & Motion */
+  --cm-radius-xs: 8px;
+  --cm-radius-sm: 12px;
+  --cm-radius: 18px;
+  --cm-radius-lg: 24px;
+
+  --cm-shadow-xs: 0 2px 8px rgba(4, 6, 16, 0.35);
+  --cm-shadow: 0 12px 36px rgba(4, 6, 16, 0.5), 0 1px 0 rgba(244, 244, 255, 0.05) inset;
+  --cm-shadow-hover: 0 20px 48px rgba(4, 6, 18, 0.65), 0 0 0 1px rgba(120, 183, 255, 0.22);
+  --cm-shadow-float: 0 24px 64px rgba(3, 4, 12, 0.78), 0 0 0 1px rgba(169, 155, 255, 0.18);
+  --cm-glow-cta: 0 8px 28px rgba(120, 183, 255, 0.26), 0 2px 10px rgba(169, 155, 255, 0.24);
+
+  --cm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cm-t-fast: 160ms;
+  --cm-t-med: 280ms;
+
+  /* Typography */
+  --cm-display: 'Space Grotesk', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cm-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --cm-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Layout Dimensions */
+  --cm-sidebar-w: 256px;
+  --cm-sidebar-collapsed-w: 78px;
+  --cm-topbar-h: 66px;
+
+  /* Bootstrap Dark Overrides */
+  --bs-primary: #A99BFF;
+  --bs-primary-rgb: 169, 155, 255;
+  --bs-link-color: #9CC8FF;
+  --bs-link-color-rgb: 156, 200, 255;
+  --bs-link-hover-color: #7BE3E0;
+  --bs-body-bg: #090B18;
+  --bs-body-color: #F4F4FF;
+  --bs-secondary-color: #929BB8;
+  --bs-tertiary-bg: #191F38;
+  --bs-border-color: rgba(169, 155, 255, 0.14);
+  --bs-body-font-family: var(--cm-sans);
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--cm-midnight);
+  color: var(--cm-ink);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--cm-sans);
+  font-size: 0.9375rem;
+  line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(169, 155, 255, 0.32);
+  color: var(--cm-white);
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(9, 11, 24, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(146, 155, 184, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(169, 155, 255, 0.45);
+}
+
+h1, h2, h3, h4, h5, .cm-display {
+  font-family: var(--cm-display);
+  letter-spacing: -0.025em;
+  color: var(--cm-ink);
+}
+
+.cm-gradient-text {
+  background: var(--cm-gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--cm-blue-solid);
+  text-decoration: none;
+  transition: color var(--cm-t-fast) var(--cm-ease);
+}
+
+a:hover {
+  color: var(--cm-cyan-solid);
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cm-cyan-solid);
+  outline-offset: 2px;
+}
+

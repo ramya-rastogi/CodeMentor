@@ -1,0 +1,276 @@
+<div class="cm-page cm-animate-in">
+  @switch (detail.status()) {
+    @case ('error') {
+      <cm-error-state [problem]="detail.error()" [retryable]="detail.error()?.status !== 404"
+                      [title]="detail.error()?.status === 404 ? 'Submission not found' : 'We couldn\'t load this review'"
+                      [message]="detail.error()?.status === 404 ? 'This submission does not exist or belongs to another student account.' : ''"
+                      (retry)="reload()" />
+      <div class="text-center mt-3"><a routerLink="/submissions" class="btn btn-link">Back to submission history</a></div>
+    }
+    @case ('success') {
+      @if (detail.data(); as d) {
+        @if (view(); as v) {
+          <cm-page-header [title]="d.title" [subtitle]="'Submitted ' + (d.submittedAtUtc | date: 'medium')">
+            <a routerLink="/submissions" class="btn btn-outline-secondary btn-sm">All submissions</a>
+            <a routerLink="/submit" class="btn btn-primary btn-sm"><cm-icon name="code" [size]="15" /> New submission</a>
+          </cm-page-header>
+
+          <div class="mb-3"><cm-static-notice [detail]="d.limitations.join(' ')" /></div>
+
+          <!-- Score Overview Hero Card -->
+          <section class="cm-card cm-card-body mb-4 cm-grid-surface cm-glass-spot" cmGlassSpot aria-label="Overall evaluation summary">
+            <div class="d-flex flex-wrap align-items-center gap-4">
+              <div [class]="bandClass(d.overallScore)">
+                <cm-score-ring [score]="d.overallScore" [size]="164" subtitle="static coverage" />
+              </div>
+
+              <div class="flex-grow-1" style="min-width:280px">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                  <span class="cm-badge" [class]="'cm-badge ' + (bandOf(d.overallScore) === 'good' ? 'good' : bandOf(d.overallScore) === 'fair' ? 'warn' : 'bad')">
+                    {{ bandLabel(d.overallScore) }}
+                  </span>
+                  <span class="cm-badge accent"><cm-icon name="shield" [size]="12" /> Static review</span>
+                  <span class="cm-badge neutral">{{ d.executionStatus === 'NotExecuted' ? 'Code not executed' : d.executionStatus }}</span>
+                  <span class="cm-badge neutral">{{ d.language === 'csharp' ? 'C#' : d.language }}</span>
+                </div>
+
+                <div class="row g-2 my-3" style="max-width:560px">
+                  <div class="col-12 col-sm-4">
+                    <div class="px-3 py-2 rounded-3 border h-100"
+                         style="background:var(--cm-good-soft);border-color:rgba(123,227,224,0.28)!important;color:var(--cm-good)">
+                      <div class="small fw-650">Passed</div>
+                      <div class="h4 mb-0 fw-bold tnum"><cm-count-up [value]="v.passedChecks" /></div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-4">
+                    <div class="px-3 py-2 rounded-3 border h-100"
+                         style="background:var(--cm-warn-soft);border-color:rgba(247,185,85,0.28)!important;color:var(--cm-warn)">
+                      <div class="small fw-650">Needs improvement</div>
+                      <div class="h4 mb-0 fw-bold tnum"><cm-count-up [value]="v.improvements.length" /></div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-4">
+                    <div class="px-3 py-2 rounded-3 border h-100"
+                         style="background:var(--cm-neutral-soft);border-color:rgba(146,155,184,0.22)!important;color:var(--cm-neutral)">
+                      <div class="small fw-650">Not demonstrated</div>
+                      <div class="h4 mb-0 fw-bold tnum"><cm-count-up [value]="v.notDemonstratedCount" /></div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="mb-2 small">
+                  <strong style="color:var(--cm-white)">{{ v.passedChecks }}</strong> of <strong style="color:var(--cm-white)">{{ v.totalChecks }}</strong> static checks passed across
+                  <strong style="color:var(--cm-white)">{{ d.ruleResults.length }}</strong> {{ d.ruleResults.length === 1 ? 'topic' : 'topics' }}.
+                </p>
+
+                <div class="mb-2">
+                  @for (t of d.topicTags; track t) {
+                    <span class="cm-chip" [style.background]="topicMeta(t).pastelBg" [style.color]="topicMeta(t).pastelInk">{{ t }}</span>
+                  }
+                </div>
+
+                <p class="small text-muted-cm mb-0">
+                  Score = weighted average of each topic's static checks. Strong / Developing / Needs work labels (80 / 50) are a display choice, not part of the score.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Actionable Improvements Callout -->
+          @if (v.improvements.length) {
+            <div class="cm-card cm-card-body mb-4" style="border-left:4px solid var(--cm-warn-bar)">
+              <div class="cm-card-head">
+                <h2 class="cm-card-title">What to improve</h2>
+                <span class="cm-badge warn">{{ v.improvements.length }} {{ v.improvements.length === 1 ? 'item' : 'items' }}</span>
+              </div>
+              <ul class="list-unstyled mb-0">
+                @for (c of v.improvements; track c.topic + c.checkId) {
+                  <li class="cm-improve">
+                    <cm-icon name="zap" [size]="16" />
+                    <div><strong style="color:var(--cm-white)">{{ c.topic }}:</strong> {{ c.feedback }}</div>
+                  </li>
+                }
+              </ul>
+            </div>
+          } @else if (v.totalChecks > 0 && v.notDemonstratedCount === 0) {
+            <div class="cm-notice good mb-4"><cm-icon name="check" /><div>Every static check passed. Nice work.</div></div>
+          } @else if (v.totalChecks > 0) {
+            <div class="cm-notice info mb-4"><cm-icon name="info" /><div>No deficiencies detected. Some optional capabilities were not demonstrated in this snippet.</div></div>
+          }
+
+          <!-- Filter Bar for Checks -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 mb-0">Topic breakdown</h2>
+            <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter checks by status">
+              <button type="button" class="cm-topic" [class.on]="filter() === 'all'" (click)="filter.set('all')">
+                All ({{ v.totalChecks }})
+              </button>
+              <button type="button" class="cm-topic" [class.on]="filter() === 'passed'" (click)="filter.set('passed')">
+                Passed ({{ v.passedChecks }})
+              </button>
+              <button type="button" class="cm-topic" [class.on]="filter() === 'needs-improvement'" (click)="filter.set('needs-improvement')">
+                Needs improvement ({{ v.improvements.length }})
+              </button>
+              <button type="button" class="cm-topic" [class.on]="filter() === 'not-demonstrated'" (click)="filter.set('not-demonstrated')">
+                Not demonstrated ({{ v.notDemonstratedCount }})
+              </button>
+            </div>
+          </div>
+
+          <!-- Per-Topic Cards with Expandable Checks -->
+          <div class="d-grid gap-3 mb-4" [cmStagger]="d.id">
+            @for (r of d.ruleResults; track r.ruleId) {
+              @let meta = topicMeta(r.topic);
+              @let filteredChecks = visibleChecks(r.checks);
+              <section class="cm-card cm-card-body" cmGlassSpot data-stagger [attr.aria-label]="r.topic + ' results'">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="cm-badge" [style.background]="meta.pastelBg" [style.color]="meta.pastelInk">{{ r.topic }}</span>
+                    <span class="small text-muted-cm tnum">
+                      {{ countStatus(r.checks, 'passed') }} passed ·
+                      {{ countStatus(r.checks, 'needs-improvement') }} improve ·
+                      {{ countStatus(r.checks, 'not-demonstrated') }} not demo
+                    </span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    @if (r.errored) {
+                      <span class="cm-badge warn">Could not be evaluated</span>
+                    } @else {
+                      <span class="fw-bold tnum" [class]="bandClass(r.score)">
+                        {{ r.score | number: '1.0-0' }}<span class="text-muted-cm fw-normal">/100</span>
+                      </span>
+                    }
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            [attr.aria-expanded]="!isTopicCollapsed(r.ruleId)"
+                            (click)="toggleTopic(r.ruleId)">
+                      <cm-icon [name]="isTopicCollapsed(r.ruleId) ? 'chevron-right' : 'chevron-down'" [size]="15" />
+                      {{ isTopicCollapsed(r.ruleId) ? 'Expand' : 'Collapse' }}
+                    </button>
+                  </div>
+                </div>
+
+                @if (!r.errored) {
+                  <div class="bar-track mb-2"><div class="bar-fill" [class]="'bar-fill ' + bandOf(r.score)" [style.width.%]="r.score"></div></div>
+                }
+                <p class="small text-muted-cm mb-3">{{ r.summary }}</p>
+
+                @if (!isTopicCollapsed(r.ruleId)) {
+                  @if (filteredChecks.length) {
+                    <ul class="cm-checks list-unstyled mb-0">
+                      @for (c of filteredChecks; track c.checkId) {
+                        @let status = statusOf(c);
+                        @let checkKey = r.ruleId + ':' + c.checkId;
+                        @let expanded = isCheckExpanded(checkKey);
+                        <li class="cm-check" [class.fail]="status === 'needs-improvement'" [class.muted]="status === 'not-demonstrated'">
+                          <button type="button" class="cm-check-main"
+                                  [attr.aria-expanded]="expanded"
+                                  (click)="toggleCheck(checkKey)">
+                            @switch (status) {
+                              @case ('passed') {
+                                <span class="cm-check-icon ok"><cm-icon name="check" [size]="14" /></span>
+                              }
+                              @case ('not-demonstrated') {
+                                <span class="cm-check-icon neutral"><cm-icon name="info" [size]="14" /></span>
+                              }
+                              @default {
+                                <span class="cm-check-icon no"><cm-icon name="x" [size]="14" /></span>
+                              }
+                            }
+                            <div class="flex-grow-1 min-w-0">
+                              <div class="fw-650" style="color:var(--cm-white)">{{ c.description }}
+                                <span class="visually-hidden">{{ status === 'passed' ? '(passed)' : status === 'not-demonstrated' ? '(not demonstrated)' : '(needs improvement)' }}</span>
+                              </div>
+                              <div class="small text-muted-cm">{{ c.feedback }}</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-none">
+                              @switch (status) {
+                                @case ('passed') {
+                                  <span class="cm-badge good tnum">{{ c.pointsAwarded }}/{{ c.maxPoints }}</span>
+                                }
+                                @case ('not-demonstrated') {
+                                  <span class="cm-badge neutral tnum">Not demonstrated ({{ c.pointsAwarded }}/{{ c.maxPoints }})</span>
+                                }
+                                @default {
+                                  <span class="cm-badge warn tnum">{{ c.pointsAwarded }}/{{ c.maxPoints }}</span>
+                                }
+                              }
+                              <cm-icon [name]="expanded ? 'chevron-down' : 'chevron-right'" [size]="15" />
+                            </div>
+                          </button>
+
+                          @if (expanded) {
+                            <div class="cm-check-detail cm-animate-in">
+                              <div class="mb-1"><strong>Check ID:</strong> <span class="mono" style="color:var(--cm-cyan-solid)">{{ c.checkId }}</span> · <strong>Topic:</strong> {{ r.topic }}</div>
+                              <div class="mb-1"><strong>What this means:</strong> {{ statusMeaning(status) }}</div>
+                              <div><strong>Analyzer observation:</strong> {{ c.feedback }}</div>
+                            </div>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="small text-muted-cm mb-0">No checks match the selected filter in this topic.</p>
+                  }
+                }
+              </section>
+            }
+          </div>
+
+          <!-- Test Cases (Honest Static Analysis Status) -->
+          <div class="cm-card cm-card-body mb-3">
+            <div class="cm-card-head">
+              <h2 class="cm-card-title">Test cases</h2>
+              <span class="cm-badge neutral">{{ d.executionStatus === 'NotExecuted' ? 'Not executed' : d.executionStatus }}</span>
+            </div>
+            @if (d.testResults.length) {
+              <div class="table-responsive">
+                <table class="cm-table"><thead><tr><th>Test</th><th>Status</th><th>Message</th></tr></thead>
+                  <tbody>@for (t of d.testResults; track t.name) { <tr><td>{{ t.name }}</td><td>{{ t.status }}</td><td>{{ t.message }}</td></tr> }</tbody></table>
+              </div>
+            } @else {
+              <p class="mb-0 small text-muted-cm">No test cases were run. CodeMentor currently performs static analysis only and does not execute submitted code.</p>
+            }
+          </div>
+
+          <!-- Submitted Source Code -->
+          <section class="cm-card cm-card-body mb-4" aria-label="Submitted source code">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="fw-650" style="color:var(--cm-white)">Your submitted code ({{ v.lines.length }} {{ v.lines.length === 1 ? 'line' : 'lines' }})</div>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="copyCode(d.sourceCode)">
+                  <cm-icon name="copy" [size]="14" /> Copy code
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [attr.aria-expanded]="codeExpanded()"
+                        (click)="codeExpanded.set(!codeExpanded())">
+                  <cm-icon [name]="codeExpanded() ? 'chevron-down' : 'chevron-right'" [size]="14" />
+                  {{ codeExpanded() ? 'Hide code' : 'Show code' }}
+                </button>
+              </div>
+            </div>
+            @if (codeExpanded()) {
+              <div class="cm-code mt-3" tabindex="0" aria-label="Submitted source code">
+                @for (line of v.lines; track $index) { <div class="row"><span class="ln">{{ $index + 1 }}</span>{{ line }}</div> }
+              </div>
+            }
+          </section>
+
+          <div class="d-flex justify-content-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="confirmingDelete.set(true)">
+              <cm-icon name="trash" [size]="15" /> Delete submission
+            </button>
+          </div>
+
+          <cm-confirm-dialog
+            [open]="confirmingDelete()"
+            title="Delete this submission?"
+            [message]="'Permanently delete \u201C' + d.title + '\u201D and all of its static analysis feedback? This cannot be undone.'"
+            confirmLabel="Delete permanently"
+            [busy]="deleting()"
+            (confirmed)="remove()"
+            (cancelled)="confirmingDelete.set(false)" />
+        }
+      }
+    }
+    @default { <cm-loading variant="cards" label="Loading review" /> }
+  }
+</div>

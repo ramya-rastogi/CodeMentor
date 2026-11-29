@@ -1,0 +1,11 @@
+/* ============================================================
+   CodeMentor — Dark Cinematic + Lavender/Blue 3D + Liquid Glass
+   Bootstrap 5 CSS loads first via angular.json; these partials
+   define the dark design system in exact cascade order.
+   ============================================================ */
+@use './styles/tokens';
+@use './styles/surfaces';
+@use './styles/editor';
+@use './styles/animations';
+@use './styles/layout';
+@use './styles/components';

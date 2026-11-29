@@ -1,0 +1,86 @@
+<div [cmStagger]="true">
+  <div class="mb-3" data-stagger>
+    <span class="cm-badge accent mb-2"><cm-icon name="sparkles" [size]="12" /> New student account</span>
+    <h1 class="mb-1">Create your <span class="cm-gradient-text">account</span></h1>
+    <p class="text-muted-cm mb-0 small">Start submitting C# solutions and tracking your progress across core skills.</p>
+  </div>
+
+  @if (error(); as err) {
+    <div class="cm-notice bad mb-3" role="alert"><cm-icon name="alert" /><div>{{ err.message }}</div></div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="mb-3" data-stagger>
+      <label class="form-label" for="displayName">Full name</label>
+      <input id="displayName" class="form-control" formControlName="displayName" autocomplete="name"
+             [class.is-invalid]="invalid('displayName')" (input)="clearServerError('displayName')" placeholder="Asha Rao" />
+      @if (invalid('displayName')) {
+        <div class="invalid-feedback">
+          @if (serverErrors()['displayName']) { {{ serverErrors()['displayName'] }} }
+          @else if (form.controls.displayName.hasError('maxlength')) { Name can be at most 100 characters. }
+          @else { Your name is required. }
+        </div>
+      }
+    </div>
+
+    <div class="mb-3" data-stagger>
+      <label class="form-label" for="email">Email</label>
+      <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+             [class.is-invalid]="invalid('email')" (input)="clearServerError('email')" placeholder="you@college.edu" />
+      @if (invalid('email')) {
+        <div class="invalid-feedback">
+          @if (serverErrors()['email']) { {{ serverErrors()['email'] }} }
+          @else if (form.controls.email.hasError('required')) { Email is required. }
+          @else { Enter a valid email address. }
+        </div>
+      }
+    </div>
+
+    <div class="mb-3" data-stagger>
+      <label class="form-label d-flex justify-content-between align-items-center" for="password">
+        <span>Password</span>
+        <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                (click)="showPassword.set(!showPassword())">
+          <cm-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="14" />
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+      </label>
+      <input id="password" [type]="showPassword() ? 'text' : 'password'" class="form-control" formControlName="password" autocomplete="new-password"
+             [class.is-invalid]="invalid('password')" (input)="clearServerError('password')" aria-describedby="pw-help" placeholder="At least 10 characters" />
+      <div class="bar-track mt-2" style="height:4px" aria-hidden="true">
+        <div class="bar-fill" [class.good]="passwordProgress() >= 100" [style.width.%]="passwordProgress()"></div>
+      </div>
+      <div id="pw-help" class="form-text">Use at least 10 characters.</div>
+      @if (invalid('password')) {
+        <div class="invalid-feedback">
+          @if (serverErrors()['password']) { {{ serverErrors()['password'] }} }
+          @else if (form.controls.password.hasError('required')) { Password is required. }
+          @else if (form.controls.password.hasError('maxlength')) { Password can be at most 128 characters. }
+          @else { Use at least 10 characters. }
+        </div>
+      }
+    </div>
+
+    <div class="mb-3" data-stagger>
+      <label class="form-label" for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" [type]="showPassword() ? 'text' : 'password'" class="form-control" formControlName="confirmPassword" autocomplete="new-password"
+             [class.is-invalid]="invalid('confirmPassword')" placeholder="Repeat your password" />
+      @if (invalid('confirmPassword')) {
+        <div class="invalid-feedback">
+          @if (form.controls.confirmPassword.hasError('required')) { Please confirm your password. } @else { Passwords do not match. }
+        </div>
+      }
+    </div>
+
+    <div data-stagger>
+      <button class="btn btn-primary w-100 py-2" type="submit" [disabled]="submitting()">
+        @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Creating account… }
+        @else { Create account <cm-icon name="arrow" [size]="16" /> }
+      </button>
+    </div>
+  </form>
+
+  <p class="text-center text-muted-cm small mt-3 mb-0" data-stagger>
+    Already registered? <a routerLink="/login" class="fw-650">Sign in</a>
+  </p>
+</div>

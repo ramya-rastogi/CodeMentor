@@ -1,0 +1,319 @@
+<div class="cm-page cm-animate-in">
+  <!-- Cinematic 3D Hero -->
+  <section class="cm-hero cm-hero-stage cm-glass-spot mb-4" cmGlassSpot aria-label="Workspace welcome">
+    <div class="row g-3 align-items-center">
+      <div class="col-12 col-lg-7">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span class="cm-badge accent"><cm-icon name="sparkles" [size]="13" /> C# Learning Workspace</span>
+          @if (vm.data(); as v) {
+            @if (v.analytics.totalSubmissions > 0) {
+              <span class="cm-badge" [class]="'cm-badge ' + trendBadge(v.analytics.trend.direction)">
+                <cm-icon name="trend" [size]="13" /> {{ trendLabel(v.analytics.trend.direction) }}
+              </span>
+            }
+          }
+        </div>
+
+        <h1 class="display-6 fw-bold mb-2">
+          Welcome back{{ firstName() ? ', ' : '' }}@if (firstName()) { <span class="cm-gradient-text">{{ firstName() }}</span> }
+        </h1>
+
+        <p class="text-muted-cm mb-4" style="max-width:560px">
+          @if (vm.data(); as v) {
+            @if (v.analytics.totalSubmissions > 0) {
+              You have completed <strong style="color:var(--cm-white)">{{ v.analytics.totalSubmissions }}</strong> static
+              {{ v.analytics.totalSubmissions === 1 ? 'review' : 'reviews' }} across {{ v.topics.length }} C# skill areas.
+              @if (v.analytics.averageScore !== null) {
+                Current average coverage: <strong class="tnum" style="color:var(--cm-cyan-solid)">{{ v.analytics.averageScore | number: '1.0-1' }}/100</strong>.
+              }
+            } @else {
+              Submit your first C# snippet to receive structured rule-based feedback across five core topics.
+            }
+          } @else {
+            Track your static-analysis progress across OOP, Collections, LINQ, Exception Handling, and Async Programming.
+          }
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+          <a routerLink="/submit" class="btn btn-primary px-4 py-2">
+            <cm-icon name="code" [size]="16" /> Submit code
+          </a>
+          <a routerLink="/submissions" class="btn btn-outline-secondary px-3 py-2">
+            <cm-icon name="list" [size]="16" /> History
+          </a>
+          <a routerLink="/skills" class="btn btn-soft px-3 py-2">
+            <cm-icon name="target" [size]="16" /> Skill constellation
+          </a>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5 d-none d-md-flex align-items-center justify-content-center">
+        <div class="w-100" style="height:245px;max-width:390px">
+          <cm-three-scene variant="hero" [accentScore]="vm.data()?.analytics?.averageScore ?? null" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  @switch (vm.status()) {
+    @case ('error') { <cm-error-state [problem]="vm.error()" title="We couldn't load your dashboard" (retry)="load()" /> }
+    @case ('success') {
+      @if (vm.data(); as v) {
+        @if (v.analytics.totalSubmissions === 0) {
+          <cm-empty-state icon="chart" title="Your dashboard is waiting for data"
+            message="Submit your first C# solution. Your average score, weak areas, skill breakdown and progress trend will appear here, calculated from your real submissions.">
+            <a routerLink="/submit" class="btn btn-primary mt-1">
+              <cm-icon name="code" [size]="16" /> Submit your first solution
+            </a>
+          </cm-empty-state>
+        } @else if (derived(); as d) {
+          <!-- Bento KPI Strip -->
+          <div class="cm-grid stats mb-4" [cmStagger]="v.analytics.totalSubmissions">
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Total submissions</div>
+                <span class="stat-orb" style="background:var(--cm-lavender);color:var(--cm-lavender-ink)">
+                  <cm-icon name="layers" [size]="16" />
+                </span>
+              </div>
+              <div class="value"><cm-count-up [value]="v.analytics.totalSubmissions" /></div>
+              <div class="hint">{{ d.trackedCount }} of {{ v.topics.length }} skill areas attempted</div>
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Average score</div>
+                <span class="stat-orb" style="background:var(--cm-blue);color:var(--cm-blue-ink)">
+                  <cm-icon name="chart" [size]="16" />
+                </span>
+              </div>
+              <div class="value" [class]="'value ' + (v.analytics.averageScore === null ? '' : bandClass(v.analytics.averageScore))">
+                @if (v.analytics.averageScore === null) {
+                  —
+                } @else {
+                  <cm-count-up [value]="v.analytics.averageScore" [decimals]="1" />
+                }
+                <span class="fs-6 text-muted-cm fw-normal">/ 100</span>
+              </div>
+              <div class="hint">
+                @if (v.analytics.averageScore !== null) {
+                  {{ bandLabel(bandOf(v.analytics.averageScore)) }} static-check coverage
+                } @else {
+                  No scored submissions yet
+                }
+              </div>
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Strongest topic <span class="cm-source derived">derived</span></div>
+                <span class="stat-orb" style="background:var(--cm-mint);color:var(--cm-mint-ink)">
+                  <cm-icon name="award" [size]="16" />
+                </span>
+              </div>
+              @if (d.strongest; as s) {
+                <div class="value text">{{ s.topic }}</div>
+                <div class="hint tnum">{{ s.averageScore | number: '1.0-0' }}/100 average</div>
+              } @else {
+                <div class="value text">—</div>
+                <div class="hint">Shown once at least two topics are scored and the API lists them all.</div>
+              }
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Weakest topic</div>
+                <span class="stat-orb" style="background:var(--cm-peach);color:var(--cm-peach-ink)">
+                  <cm-icon name="alert" [size]="16" />
+                </span>
+              </div>
+              @if (d.weakest; as w) {
+                <div class="value text">{{ w.topic }}</div>
+                <div class="hint tnum">{{ w.averageScore | number: '1.0-0' }}/100 average</div>
+              } @else {
+                <div class="value text">—</div>
+                <div class="hint">Evaluated once a topic is scored</div>
+              }
+            </div>
+          </div>
+
+          <!-- Row 1: Asymmetric Bento — Score Progression + Focus & Weakest Breakdown -->
+          <div class="row g-3 mb-4 align-items-stretch" [cmStagger]="v.analytics.trend.points.length">
+            <div class="col-12 col-lg-7" data-stagger>
+              <div class="cm-card cm-card-body h-100 d-flex flex-column justify-content-between" cmGlassSpot>
+                <div>
+                  <div class="cm-card-head">
+                    <div>
+                      <h2 class="cm-card-title mb-1">Score progression</h2>
+                      <div class="small text-muted-cm">Overall static-check score across submissions</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="cm-source">analytics api</span>
+                      <span class="cm-badge" [class]="'cm-badge ' + trendBadge(v.analytics.trend.direction)">
+                        {{ trendLabel(v.analytics.trend.direction) }}
+                      </span>
+                    </div>
+                  </div>
+                  <cm-trend-chart [points]="v.analytics.trend.points" />
+                </div>
+                @if (v.analytics.trend.direction === 'InsufficientData') {
+                  <p class="small text-muted-cm mb-0 mt-2">A trend direction needs at least 3 submissions.</p>
+                }
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-5 d-flex flex-column gap-3" data-stagger>
+              <!-- Practise Next Spotlight -->
+              <div class="cm-card cm-card-body cm-grid-surface" cmGlassSpot>
+                <div class="cm-card-head">
+                  <h2 class="cm-card-title">Practise next</h2>
+                  <span class="cm-source derived">frontend-derived</span>
+                </div>
+                @if (d.next; as n) {
+                  <div class="d-flex align-items-center gap-3 flex-wrap">
+                    @if (d.nextScore !== null) {
+                      <div [class]="bandClass(d.nextScore)">
+                        <cm-score-ring [score]="d.nextScore" [size]="104" subtitle="topic avg" />
+                      </div>
+                    } @else if (d.nextMeta; as nm) {
+                      <div class="d-inline-flex align-items-center justify-content-center rounded-4 flex-none border"
+                           style="width:78px;height:78px;border-color:rgba(169,155,255,0.28)!important"
+                           [style.background]="nm.pastelBg" [style.color]="nm.pastelInk">
+                        <cm-icon name="target" [size]="30" />
+                      </div>
+                    }
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="h5 mb-1">{{ n.topic }}</div>
+                      <p class="small text-muted-cm mb-3">{{ n.reason }}</p>
+                      <a routerLink="/submit" [queryParams]="{ topic: n.topic }" class="btn btn-soft btn-sm">
+                        Practise {{ n.topic }} <cm-icon name="arrow" [size]="14" />
+                      </a>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="text-muted-cm small mb-0">Submit more code to get a recommendation.</p>
+                }
+              </div>
+
+              <!-- Lowest Scoring Topics -->
+              @if (d.bars.length) {
+                <div class="cm-card cm-card-body flex-grow-1" cmGlassSpot>
+                  <div class="cm-card-head">
+                    <h2 class="cm-card-title">Lowest-scoring topics</h2>
+                    <span class="cm-source">analytics api</span>
+                  </div>
+                  <cm-bar-list [items]="d.bars" />
+                  <div class="mt-3">
+                    <a routerLink="/analytics" class="small fw-650">Open full analytics →</a>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Row 2: Recent Submissions + Activity & Most Attempted -->
+          <div class="row g-3 mb-4 align-items-stretch">
+            <div class="col-12 col-lg-6">
+              <div class="cm-card cm-card-body h-100" cmGlassSpot>
+                <div class="cm-card-head">
+                  <h2 class="cm-card-title">Recent submissions</h2>
+                  <a routerLink="/submissions" class="small fw-650">View all →</a>
+                </div>
+                @if (v.recent.items.length === 0) {
+                  <p class="text-muted-cm small mb-0">No recent submissions returned.</p>
+                } @else {
+                  @for (s of v.recent.items; track s.id) {
+                    <a [routerLink]="['/submissions', s.id]" class="cm-list-row text-reset">
+                      <div class="flex-grow-1 min-w-0">
+                        <div class="fw-650 text-truncate" style="color:var(--cm-white)">{{ s.title }}</div>
+                        <div class="small text-muted-cm d-flex align-items-center gap-2 flex-wrap mt-1">
+                          <span class="text-nowrap">{{ s.submittedAtUtc | date: 'd MMM y, h:mm a' }}</span>
+                          @for (t of s.topicTags.slice(0, 2); track t) {
+                            <span class="cm-chip mb-0" [style.background]="topicMeta(t).pastelBg" [style.color]="topicMeta(t).pastelInk">{{ t }}</span>
+                          }
+                        </div>
+                      </div>
+                      <span class="cm-badge tnum" [class]="'cm-badge tnum ' + (bandOf(s.overallScore) === 'good' ? 'good' : bandOf(s.overallScore) === 'fair' ? 'warn' : 'bad')">
+                        {{ s.overallScore | number: '1.0-0' }}/100
+                      </span>
+                    </a>
+                  }
+                }
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+              @if (v.analytics.trend.points.length > 0) {
+                <div class="cm-card cm-card-body" cmGlassSpot>
+                  <div class="cm-card-head">
+                    <div>
+                      <h2 class="cm-card-title mb-1">Submission activity</h2>
+                      <div class="small text-muted-cm">Active submission days from your trend history</div>
+                    </div>
+                    <span class="cm-source derived">derived</span>
+                  </div>
+                  <cm-activity-chart [points]="v.analytics.trend.points" />
+                </div>
+              }
+
+              @if (d.attemptedBars.length) {
+                <div class="cm-card cm-card-body flex-grow-1" cmGlassSpot>
+                  <div class="cm-card-head">
+                    <h2 class="cm-card-title">Most attempted topics</h2>
+                    <span class="cm-source">analytics api</span>
+                  </div>
+                  <cm-bar-list [items]="d.attemptedBars" [max]="d.maxAttempts" />
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Five Skill Progress Pillars -->
+          <section class="cm-card cm-card-body mb-4" aria-label="Skill progress">
+            <div class="cm-card-head">
+              <div>
+                <h2 class="cm-card-title mb-1">Skill progress</h2>
+                <div class="small text-muted-cm">Coverage across the five C# evaluation topics</div>
+              </div>
+              <a routerLink="/skills" class="small fw-650">Open skill tracker →</a>
+            </div>
+            <div class="row g-3">
+              @for (s of d.skillViews; track s.topic) {
+                <div class="col-12 col-sm-6 col-xl">
+                  <a routerLink="/submit" [queryParams]="{ topic: s.topic }"
+                     class="d-block h-100 p-3 cm-bento-tile text-reset">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                      <span class="cm-badge" [style.background]="s.meta.pastelBg" [style.color]="s.meta.pastelInk">{{ s.meta.shortLabel }}</span>
+                      @if (s.attempts === 0) {
+                        <span class="small text-muted-cm">Untried</span>
+                      } @else if (s.attempts !== null) {
+                        <span class="small text-muted-cm tnum">{{ s.attempts }} {{ s.attempts === 1 ? 'run' : 'runs' }}</span>
+                      }
+                    </div>
+                    <div class="fw-650 small mb-2" style="color:var(--cm-white)">{{ s.topic }}</div>
+                    @if (s.average !== null) {
+                      <div class="d-flex justify-content-between align-items-baseline small mb-1">
+                        <span class="fw-bold tnum" [class]="bandClass(s.average)">{{ s.average | number: '1.0-0' }}/100</span>
+                        <span class="text-muted-cm">{{ bandLabel(bandOf(s.average)) }}</span>
+                      </div>
+                      <div class="bar-track">
+                        <div class="bar-fill" [class]="'bar-fill ' + bandOf(s.average)" [style.width.%]="s.average"></div>
+                      </div>
+                    } @else if (s.attempts === 0) {
+                      <div class="small text-muted-cm">Not attempted yet</div>
+                    } @else {
+                      <div class="small text-muted-cm">Practised (average not in top-3 weakest)</div>
+                    }
+                  </a>
+                </div>
+              }
+            </div>
+          </section>
+
+          <cm-static-notice />
+        }
+      }
+    }
+    @default { <cm-loading variant="cards" label="Loading dashboard" /> }
+  }
+</div>

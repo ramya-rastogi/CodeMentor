@@ -1,0 +1,1 @@
+Screenshots captured from the production build in headless Chromium against a **contract harness** (real CodeMentor.Core rule engine + analytics, in-memory storage) using sample submissions typed in by the test script. They illustrate the UI; they are not production data.

@@ -1,0 +1,194 @@
+<div class="cm-page cm-animate-in">
+  <cm-page-header title="Submit code" subtitle="Author or paste a C# snippet in the static-analysis workspace and choose topics to evaluate.">
+    <span class="cm-badge accent"><cm-icon name="code" [size]="14" /> Language: C#</span>
+  </cm-page-header>
+
+  @switch (catalog.status()) {
+    @case ('error') { <cm-error-state [problem]="catalog.error()" title="We couldn't load the review settings" (retry)="loadCatalog()" /> }
+    @case ('success') {
+      @if (catalog.data(); as c) {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (serverError(); as err) {
+            <div class="cm-notice bad mb-3" role="alert">
+              <cm-icon name="alert" />
+              <div>
+                <strong>Your submission was not accepted.</strong> {{ err.message }}
+                @if (err.code === 'no_matching_rules') { <div class="small mt-1">{{ serverMessage('topicTags') }}</div> }
+              </div>
+            </div>
+          }
+
+          <div class="row g-3 align-items-stretch mb-4" [cmStagger]="true">
+            <!-- Left: Layered Dark Developer IDE Surface -->
+            <div class="col-12 col-xl-7 d-flex flex-column" data-stagger>
+              <div class="cm-editor-shell flex-grow-1 d-flex flex-column" [class.focused]="editorFocused()" [class.invalid]="invalid('sourceCode')">
+                <div class="cm-editor-bar">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="cm-editor-dots" aria-hidden="true">
+                      <span style="background:#FF6B84"></span>
+                      <span style="background:#F5B142"></span>
+                      <span style="background:#7BE3E0"></span>
+                    </span>
+                    <span class="px-2 py-1 rounded-2 mono fw-650"
+                          style="background:rgba(169,155,255,0.1);color:var(--cm-white);border:1px solid rgba(169,155,255,0.18)">
+                      Solution.cs
+                    </span>
+                    <span class="cm-badge accent" style="font-size:0.68rem">C#</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-3 flex-wrap tnum">
+                    <span class="text-nowrap">{{ lines() }} {{ lines() === 1 ? 'line' : 'lines' }}</span>
+                    <span class="text-nowrap" [style.color]="overLimit() ? 'var(--cm-bad)' : 'var(--cm-muted)'">
+                      {{ formatBytes(bytes()) }} / {{ formatBytes(limit()) }} bytes
+                    </span>
+                  </div>
+                </div>
+
+                <label class="visually-hidden" for="code">C# source code</label>
+                <div class="cm-editor-body flex-grow-1">
+                  @if (submitting()) {
+                    <div class="cm-scan-overlay" role="status" aria-live="polite">
+                      <div class="cm-scan-beam" aria-hidden="true"></div>
+                      <span class="cm-badge accent"><cm-icon name="sparkles" [size]="14" /> Static inspection in progress</span>
+                      <div class="fw-650" style="color:var(--cm-white)">Analyzing C# language constructs &amp; rule weights…</div>
+                      <div class="small text-muted-cm">Static analysis only — submitted code is not compiled or executed.</div>
+                    </div>
+                  }
+                  <div #gutter class="cm-editor-gutter" aria-hidden="true">
+                    @for (n of lineNumbers(); track n) {
+                      <div>{{ n }}</div>
+                    }
+                  </div>
+                  <textarea id="code" class="form-control cm-textarea-code" formControlName="sourceCode" rows="18"
+                            spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
+                            placeholder="// Paste or write your C# code here&#10;public class Program&#10;{&#10;    // ...&#10;}"
+                            (focus)="editorFocused.set(true)" (blur)="editorFocused.set(false)"
+                            (scroll)="syncScroll($event)" (keydown)="onEditorKeydown($event)"
+                            [attr.aria-describedby]="'code-meta'"></textarea>
+                </div>
+
+                <div class="cm-editor-bar" style="border-top:1px solid var(--cm-editor-border);border-bottom:0">
+                  <span id="code-meta" class="small" [style.color]="overLimit() ? 'var(--cm-bad)' : 'var(--cm-muted)'">
+                    Press <kbd style="background:rgba(169,155,255,0.16);color:var(--cm-white);padding:0.1rem 0.4rem;border-radius:5px;border:1px solid rgba(169,155,255,0.22)">Ctrl</kbd> +
+                    <kbd style="background:rgba(169,155,255,0.16);color:var(--cm-white);padding:0.1rem 0.4rem;border-radius:5px;border:1px solid rgba(169,155,255,0.22)">Enter</kbd> to submit ·
+                    <kbd style="background:rgba(169,155,255,0.16);color:var(--cm-white);padding:0.1rem 0.4rem;border-radius:5px;border:1px solid rgba(169,155,255,0.22)">Tab</kbd> indents
+                  </span>
+                  <div style="width:150px">
+                    <div class="bar-track" style="height:6px" aria-hidden="true">
+                      <div class="bar-fill" [class.weak]="overLimit()" [style.width.%]="usedPercent()"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              @if (invalid('sourceCode')) {
+                <div class="invalid-feedback mt-2">
+                  @if (form.controls.sourceCode.hasError('maxbytes')) { Your code is {{ formatBytes(bytes()) }} bytes; the limit is {{ formatBytes(limit()) }} bytes. }
+                  @else { {{ serverMessage('sourceCode') ?? 'Paste some code to review.' }} }
+                </div>
+              }
+            </div>
+
+            <!-- Right: Glass Configuration Panel (balanced height) -->
+            <div class="col-12 col-xl-5 d-flex flex-column gap-3" data-stagger>
+              <div class="cm-card cm-card-body flex-grow-1 d-flex flex-column justify-content-between" cmGlassSpot>
+                <div>
+                  <h2 class="cm-card-title">Submission configuration</h2>
+
+                  <div class="mb-3">
+                    <label class="form-label" for="title">Submission title</label>
+                    <input id="title" class="form-control" formControlName="title" maxlength="200"
+                           placeholder="e.g. Library system with inheritance" [class.is-invalid]="invalid('title')" />
+                    @if (invalid('title')) {
+                      <div class="invalid-feedback">{{ serverMessage('title') ?? 'Give your submission a short title (up to 200 characters).' }}</div>
+                    }
+                  </div>
+
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-baseline mb-2">
+                      <span class="form-label mb-0" id="topics-label">Topics to review</span>
+                      <span class="small text-muted-cm tnum">{{ selected().length }} / {{ c.maxTopicTags }} selected</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="topics-label">
+                      @for (r of c.rules; track r.id) {
+                        <button type="button" class="cm-topic" [class.on]="isSelected(r.topic)"
+                                [attr.aria-pressed]="isSelected(r.topic)" [title]="r.description" (click)="toggle(r.topic)">
+                          @if (isSelected(r.topic)) { <cm-icon name="check" [size]="14" /> } {{ r.topic }}
+                        </button>
+                      }
+                    </div>
+                    @if (invalid('topicTags')) {
+                      <div class="invalid-feedback mt-1">{{ serverMessage('topicTags') ?? 'Choose at least one topic.' }}</div>
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div class="small text-muted-cm mb-3 pt-2 border-top" style="border-color:var(--cm-border-subtle)!important">
+                    <strong>Limits:</strong> up to {{ formatBytes(c.maxSourceBytes) }} bytes and {{ c.maxTopicTags }} topics · Accepted language: C#.
+                  </div>
+
+                  <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary" (click)="clear()" [disabled]="submitting()">Clear</button>
+                    <button type="submit" class="btn btn-primary px-4" [disabled]="submitting()">
+                      @if (submitting()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Reviewing… }
+                      @else { Submit for review <cm-icon name="arrow" [size]="16" /> }
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <cm-static-notice />
+
+              <div class="cm-card cm-card-body py-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="cm-card-title mb-0">Evaluation pipeline</span>
+                  <span class="cm-source">rules catalog</span>
+                </div>
+                <div class="small text-muted-cm">
+                  {{ c.scoringMethod }} Only rules matching your selected topic tags run during review.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-width Balanced Grid: What each topic checks -->
+          <section class="cm-card cm-card-body" cmGlassSpot aria-label="Rule coverage reference">
+            <div class="cm-card-head">
+              <div>
+                <h2 class="cm-card-title mb-1">What each topic checks</h2>
+                <div class="small text-muted-cm">Click a rule card to toggle it in your review selection</div>
+              </div>
+              <span class="cm-badge neutral tnum">{{ c.rules.length }} static rule modules</span>
+            </div>
+            <div class="row g-3">
+              @for (r of c.rules; track r.id) {
+                <div class="col-12 col-md-6 col-xl-4">
+                  <button type="button"
+                          class="w-100 h-100 p-3 text-start cm-bento-tile d-flex flex-column justify-content-between"
+                          [style.border-color]="isSelected(r.topic) ? 'var(--cm-lavender-solid)' : null"
+                          [style.background]="isSelected(r.topic) ? 'rgba(169, 155, 255, 0.1)' : null"
+                          (click)="toggle(r.topic)">
+                    <div>
+                      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <span class="cm-badge" [style.background]="topicMeta(r.topic).pastelBg" [style.color]="topicMeta(r.topic).pastelInk">
+                          {{ r.topic }}
+                        </span>
+                        @if (isSelected(r.topic)) {
+                          <span class="cm-badge good"><cm-icon name="check" [size]="12" /> Selected</span>
+                        } @else {
+                          <span class="small text-muted-cm tnum">Weight {{ r.weight }}</span>
+                        }
+                      </div>
+                      <div class="small text-muted-cm">{{ r.description }}</div>
+                    </div>
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        </form>
+      }
+    }
+    @default { <cm-loading variant="block" label="Loading review settings" /> }
+  }
+</div>

@@ -1,0 +1,138 @@
+<div class="cm-page cm-animate-in">
+  <cm-page-header title="Student profile" subtitle="Your authenticated CodeMentor account details and learning summary.">
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="auth.logout()">
+      <cm-icon name="logout" [size]="15" /> Logout
+    </button>
+  </cm-page-header>
+
+  @if (auth.student(); as student) {
+    <section class="cm-hero cm-glass-spot mb-4" cmGlassSpot>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <span class="avatar lg" aria-hidden="true">{{ initials() }}</span>
+          <div class="min-w-0">
+            <div class="cm-badge accent mb-2"><cm-icon name="shield" [size]="12" /> Authenticated student</div>
+            <h2 class="h4 fw-bold mb-0 text-truncate">{{ student.displayName }}</h2>
+            <div class="text-muted-cm small text-truncate">{{ student.email }}</div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a routerLink="/submissions" class="btn btn-outline-secondary btn-sm"><cm-icon name="list" [size]="15" /> Submission history</a>
+          <a routerLink="/submit" class="btn btn-primary btn-sm"><cm-icon name="code" [size]="15" /> Submit code</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="row g-3 mb-4" [cmStagger]="true">
+      <!-- Account Details -->
+      <div class="col-12 col-lg-5" data-stagger>
+        <section class="cm-card cm-card-body h-100" cmGlassSpot aria-label="Account details">
+          <h2 class="cm-card-title">Account details</h2>
+          <dl class="mb-0 small">
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--cm-border-subtle)!important">
+              <dt class="text-muted-cm fw-600">Display name</dt>
+              <dd class="mb-0 fw-650 text-end" style="color:var(--cm-white)">{{ student.displayName }}</dd>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--cm-border-subtle)!important">
+              <dt class="text-muted-cm fw-600">Email address</dt>
+              <dd class="mb-0 fw-650 text-end" style="color:var(--cm-white)">{{ student.email }}</dd>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--cm-border-subtle)!important">
+              <dt class="text-muted-cm fw-600">Student ID</dt>
+              <dd class="mb-0 mono text-end" style="color:var(--cm-cyan-solid)">{{ student.id }}</dd>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+              <dt class="text-muted-cm fw-600">Session expires</dt>
+              <dd class="mb-0 text-end tnum">
+                @if (auth.expiresAtUtc(); as exp) { {{ exp | date: 'd MMM y, h:mm a' }} } @else { Active session }
+              </dd>
+            </div>
+          </dl>
+          <div class="cm-notice info mt-3">
+            <cm-icon name="info" />
+            <div class="small">
+              Profile details come directly from your signed JWT session. All submissions and analytics are isolated to your student account.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Learning Statistics -->
+      <div class="col-12 col-lg-7" data-stagger>
+        <section class="cm-card cm-card-body h-100" cmGlassSpot aria-label="Learning statistics">
+          <div class="cm-card-head">
+            <h2 class="cm-card-title">Learning statistics</h2>
+            <span class="cm-source">analytics api</span>
+          </div>
+
+          @switch (stats.status()) {
+            @case ('error') {
+              <cm-error-state [problem]="stats.error()" title="Could not load learning stats" (retry)="load()" />
+            }
+            @case ('success') {
+              @if (stats.data(); as a) {
+                @if (a.totalSubmissions === 0) {
+                  <p class="text-muted-cm small mb-3">You have not submitted any code yet. Once you submit a C# snippet, your statistics will appear here.</p>
+                  <a routerLink="/submit" class="btn btn-soft btn-sm"><cm-icon name="code" [size]="14" /> Submit your first snippet</a>
+                } @else {
+                  <div class="row g-3 mb-3">
+                    <div class="col-6 col-sm-4">
+                      <div class="p-3 rounded-4 border" style="background:var(--cm-lavender-soft);border-color:rgba(169,155,255,0.22)!important">
+                        <div class="small text-muted-cm fw-600">Submissions</div>
+                        <div class="h4 fw-bold mb-0 mt-1 tnum" style="color:var(--cm-white)"><cm-count-up [value]="a.totalSubmissions" /></div>
+                      </div>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                      <div class="p-3 rounded-4 border" style="background:var(--cm-blue-soft);border-color:rgba(120,183,255,0.22)!important">
+                        <div class="small text-muted-cm fw-600">Average score</div>
+                        <div class="h4 fw-bold mb-0 mt-1 tnum" [class]="a.averageScore === null ? '' : bandClass(a.averageScore)">
+                          @if (a.averageScore === null) {
+                            —
+                          } @else {
+                            <cm-count-up [value]="a.averageScore" [decimals]="1" />
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                      <div class="p-3 rounded-4 border" style="background:var(--cm-mint-soft);border-color:rgba(123,227,224,0.22)!important">
+                        <div class="small text-muted-cm fw-600">Trend</div>
+                        <div class="mt-2">
+                          <span class="cm-badge" [class]="'cm-badge ' + trendBadge(a.trend.direction)">
+                            {{ trendLabel(a.trend.direction) }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                      <div class="small text-muted-cm fw-600 mb-1">Most practised topic</div>
+                      @if (a.mostAttemptedTopics[0]; as top) {
+                        <span class="cm-badge tnum" [style.background]="topicMeta(top.topic).pastelBg" [style.color]="topicMeta(top.topic).pastelInk">
+                          {{ top.topic }} · {{ top.attempts }} {{ top.attempts === 1 ? 'attempt' : 'attempts' }}
+                        </span>
+                      } @else { <span class="small text-muted-cm">—</span> }
+                    </div>
+                    <div class="col-12 col-sm-6">
+                      <div class="small text-muted-cm fw-600 mb-1">Focus area (lowest average)</div>
+                      @if (a.weakestSkills[0]; as weak) {
+                        <span class="cm-badge tnum" [style.background]="topicMeta(weak.topic).pastelBg" [style.color]="topicMeta(weak.topic).pastelInk">
+                          {{ weak.topic }} · {{ weak.averageScore | number: '1.0-0' }}/100
+                        </span>
+                      } @else { <span class="small text-muted-cm">—</span> }
+                    </div>
+                  </div>
+                }
+              }
+            }
+            @default { <cm-loading variant="block" label="Loading statistics" /> }
+          }
+        </section>
+      </div>
+    </div>
+
+    <cm-static-notice />
+  }
+</div>

@@ -1,0 +1,162 @@
+﻿/* ---------- Dark IDE Editor & Code Viewer ---------- */
+.cm-editor-shell {
+  position: relative;
+  background: var(--cm-editor-bg);
+  border: 1px solid var(--cm-editor-border);
+  border-radius: var(--cm-radius);
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(3, 5, 14, 0.65), 0 0 0 1px rgba(244, 244, 255, 0.04) inset;
+  transition: border-color var(--cm-t-med) var(--cm-ease), box-shadow var(--cm-t-med) var(--cm-ease);
+}
+
+.cm-editor-shell.focused {
+  border-color: var(--cm-blue-solid);
+  box-shadow: 0 0 0 3px rgba(120, 183, 255, 0.18), 0 24px 60px rgba(3, 5, 14, 0.75);
+}
+
+.cm-editor-shell.invalid {
+  border-color: var(--cm-bad-bar);
+  box-shadow: 0 0 0 3px rgba(255, 107, 132, 0.16), 0 20px 50px rgba(3, 5, 14, 0.65);
+}
+
+.cm-editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  padding: 0.72rem 1.05rem;
+  background: linear-gradient(180deg, rgba(25, 31, 56, 0.85) 0%, rgba(13, 17, 36, 0.92) 100%);
+  border-bottom: 1px solid var(--cm-editor-border);
+  color: var(--cm-muted);
+  font-size: 0.78rem;
+}
+
+.cm-editor-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.cm-editor-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  opacity: 0.88;
+}
+
+.cm-editor-body {
+  display: grid;
+  grid-template-columns: 3.35rem minmax(0, 1fr);
+  position: relative;
+}
+
+.cm-editor-gutter {
+  background: var(--cm-editor-gutter);
+  color: var(--cm-editor-muted);
+  font-family: var(--cm-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.65;
+  padding: 0.95rem 0.75rem 0.95rem 0.4rem;
+  text-align: right;
+  user-select: none;
+  border-right: 1px solid rgba(169, 155, 255, 0.1);
+  overflow: hidden;
+  max-height: 540px;
+}
+
+.cm-textarea-code {
+  font-family: var(--cm-mono);
+  font-size: 0.85rem;
+  line-height: 1.65;
+  min-height: 455px;
+  max-height: 540px;
+  padding: 0.95rem 1.1rem;
+  resize: vertical;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  background: var(--cm-editor-bg);
+  color: var(--cm-editor-text);
+  border: 0;
+  border-radius: 0;
+  caret-color: var(--cm-cyan-solid);
+  box-shadow: none !important;
+}
+
+.cm-textarea-code:focus {
+  background: var(--cm-editor-bg);
+  color: var(--cm-editor-text);
+  outline: none;
+}
+
+.cm-textarea-code::placeholder {
+  color: #4D577D;
+}
+
+/* Static Analysis Scanning Laser Overlay (purely static inspection indicator) */
+.cm-scan-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 11, 24, 0.62);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.cm-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cm-lavender-solid), var(--cm-cyan-solid), transparent);
+  box-shadow: 0 0 18px rgba(123, 227, 224, 0.8);
+  animation: cm-scan 1.7s var(--cm-ease) infinite;
+}
+
+@keyframes cm-scan {
+  0% { top: 8%; opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { top: 92%; opacity: 0.2; }
+}
+
+.cm-code {
+  background: var(--cm-editor-bg);
+  color: var(--cm-editor-text);
+  border: 1px solid var(--cm-editor-border);
+  border-radius: var(--cm-radius-sm);
+  padding: 0.95rem 0;
+  font-family: var(--cm-mono);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  overflow: auto;
+  max-height: 460px;
+}
+
+.cm-code .ln {
+  display: inline-block;
+  width: 3.3rem;
+  padding-right: 1rem;
+  text-align: right;
+  color: var(--cm-editor-muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.cm-code .row {
+  white-space: pre;
+  min-height: 1.35em;
+  margin: 0;
+  padding-right: 1rem;
+}
+
+.cm-code .row:hover {
+  background: rgba(169, 155, 255, 0.06);
+}
+

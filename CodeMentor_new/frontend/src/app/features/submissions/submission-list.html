@@ -1,0 +1,179 @@
+<div class="cm-page cm-animate-in">
+  <cm-page-header title="Submission history" subtitle="Search, filter, and revisit every C# solution you have submitted.">
+    <a routerLink="/submit" class="btn btn-primary btn-sm"><cm-icon name="code" [size]="15" /> New submission</a>
+  </cm-page-header>
+
+  @switch (result.status()) {
+    @case ('error') { <cm-error-state [problem]="result.error()" title="We couldn't load your submissions" (retry)="load()" /> }
+    @case ('success') {
+      @if (result.data(); as r) {
+        @if (r.totalCount === 0) {
+          <cm-empty-state icon="code" title="No submissions yet" message="Submit your first C# solution to get rule-based feedback and start tracking your skills.">
+            <a routerLink="/submit" class="btn btn-primary mt-1">Submit your first solution</a>
+          </cm-empty-state>
+        } @else {
+          <!-- Glass Filter & Sort Toolbar -->
+          <section class="cm-card cm-card-body mb-3" cmGlassSpot aria-label="Filter submissions">
+            <div class="row g-2 align-items-end">
+              <div class="col-12 col-lg-4">
+                <label class="form-label" for="hist-search">Search by title</label>
+                <div class="position-relative">
+                  <span class="position-absolute top-50 translate-middle-y text-muted-cm" style="left:0.85rem;pointer-events:none">
+                    <cm-icon name="search" [size]="15" />
+                  </span>
+                  <input id="hist-search" type="search" class="form-control" style="padding-left:2.3rem"
+                         [ngModel]="search()" (ngModelChange)="search.set($event); go(1)"
+                         placeholder="Filter by submission name…" />
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-4 col-lg-3">
+                <label class="form-label" for="hist-topic">Topic</label>
+                <select id="hist-topic" class="form-select" [ngModel]="topicFilter()" (ngModelChange)="topicFilter.set($event); go(1)">
+                  <option value="all">All topics</option>
+                  @for (t of availableTopics(); track t) {
+                    <option [value]="t">{{ t }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-6 col-sm-4 col-lg-2">
+                <label class="form-label" for="hist-score">Score band</label>
+                <select id="hist-score" class="form-select" [ngModel]="scoreFilter()" (ngModelChange)="scoreFilter.set($event); go(1)">
+                  <option value="all">All scores</option>
+                  <option value="good">Strong (80+)</option>
+                  <option value="fair">Developing (50–79)</option>
+                  <option value="weak">Needs work (&lt;50)</option>
+                </select>
+              </div>
+
+              <div class="col-6 col-sm-4 col-lg-2">
+                <label class="form-label" for="hist-sort">Sort by</label>
+                <select id="hist-sort" class="form-select" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event); go(1)">
+                  <option value="date-desc">Newest first</option>
+                  <option value="date-asc">Oldest first</option>
+                  <option value="score-desc">Highest score</option>
+                  <option value="score-asc">Lowest score</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-lg-1 d-grid">
+                @if (hasActiveFilters()) {
+                  <button type="button" class="btn btn-outline-secondary" title="Clear filters" (click)="resetFilters()">Reset</button>
+                }
+              </div>
+            </div>
+          </section>
+
+          @if (filtered().length === 0) {
+            <cm-empty-state icon="search" title="No matching submissions"
+              message="No submissions match your current search or filter settings.">
+              <button type="button" class="btn btn-outline-primary btn-sm" (click)="resetFilters()">Clear filters</button>
+            </cm-empty-state>
+          } @else {
+            <div class="cm-card overflow-hidden">
+              <!-- Desktop Table -->
+              <div class="table-responsive d-none d-md-block">
+                <table class="cm-table">
+                  <thead>
+                    <tr>
+                      <th>Submission</th>
+                      <th>Topics</th>
+                      <th style="min-width:140px">Score</th>
+                      <th>Analysis</th>
+                      <th>Submitted</th>
+                      <th><span class="visually-hidden">Open</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (s of pagedItems(); track s.id) {
+                      <tr style="cursor:pointer" (click)="openSubmission(s.id)">
+                        <td>
+                          <a [routerLink]="['/submissions', s.id]" class="fw-650 text-reset" style="color:var(--cm-white)!important" (click)="$event.stopPropagation()">{{ s.title }}</a>
+                        </td>
+                        <td>
+                          @for (t of s.topicTags; track t) {
+                            <span class="cm-chip" [style.background]="topicMeta(t).pastelBg" [style.color]="topicMeta(t).pastelInk">{{ t }}</span>
+                          }
+                        </td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="cm-badge tnum" [class]="'cm-badge tnum ' + (bandOf(s.overallScore) === 'good' ? 'good' : bandOf(s.overallScore) === 'fair' ? 'warn' : 'bad')">
+                              {{ s.overallScore | number: '1.0-0' }}/100
+                            </span>
+                            <div class="bar-track flex-grow-1" style="height:5px;min-width:48px" aria-hidden="true">
+                              <div class="bar-fill" [class]="'bar-fill ' + bandOf(s.overallScore)" [style.width.%]="s.overallScore"></div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span class="cm-badge accent">Static review</span>
+                          <div class="small text-muted-cm mt-1">{{ s.executionStatus === 'NotExecuted' ? 'Code not executed' : s.executionStatus }}</div>
+                        </td>
+                        <td class="text-nowrap small text-muted-cm">{{ s.submittedAtUtc | date: 'd MMM y, h:mm a' }}</td>
+                        <td class="text-end">
+                          <a [routerLink]="['/submissions', s.id]" class="btn btn-soft btn-sm" (click)="$event.stopPropagation()">
+                            View <cm-icon name="arrow" [size]="13" />
+                          </a>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Mobile Card Timeline -->
+              <div class="d-md-none p-3 d-grid gap-2">
+                @for (s of pagedItems(); track s.id) {
+                  <a [routerLink]="['/submissions', s.id]" class="p-3 cm-bento-tile text-reset d-block">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div class="fw-650" style="color:var(--cm-white)">{{ s.title }}</div>
+                      <span class="cm-badge tnum" [class]="'cm-badge tnum ' + (bandOf(s.overallScore) === 'good' ? 'good' : bandOf(s.overallScore) === 'fair' ? 'warn' : 'bad')">
+                        {{ s.overallScore | number: '1.0-0' }}/100
+                      </span>
+                    </div>
+                    <div class="bar-track mb-2" style="height:4px" aria-hidden="true">
+                      <div class="bar-fill" [class]="'bar-fill ' + bandOf(s.overallScore)" [style.width.%]="s.overallScore"></div>
+                    </div>
+                    <div class="mb-2">
+                      @for (t of s.topicTags; track t) {
+                        <span class="cm-chip" [style.background]="topicMeta(t).pastelBg" [style.color]="topicMeta(t).pastelInk">{{ t }}</span>
+                      }
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted-cm">
+                      <span>{{ s.submittedAtUtc | date: 'd MMM y, h:mm a' }}</span>
+                      <span>Static review</span>
+                    </div>
+                  </a>
+                }
+              </div>
+
+              <!-- Pagination Footer -->
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top" style="border-color:var(--cm-border-subtle)!important">
+                <div class="small text-muted-cm tnum">
+                  Showing {{ (current() - 1) * pageSize() + 1 }}–{{ (current() - 1) * pageSize() + pagedItems().length }}
+                  of {{ filtered().length }}
+                  @if (hasActiveFilters()) { (filtered from {{ r.totalCount }}) }
+                </div>
+                <nav aria-label="Submissions pages" class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="current() <= 1" (click)="go(current() - 1)">Previous</button>
+                  @for (p of pages(); track p) {
+                    <button type="button" class="btn btn-sm" [class]="p === current() ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-secondary'"
+                            [attr.aria-current]="p === current() ? 'page' : null" (click)="go(p)">{{ p }}</button>
+                  }
+                  <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="current() >= totalPages()" (click)="go(current() + 1)">Next</button>
+                </nav>
+                <label class="small text-muted-cm d-flex align-items-center gap-2">Per page
+                  <select class="form-select form-select-sm" style="width:auto" [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+                    @for (n of pageSizes; track n) { <option [value]="n">{{ n }}</option> }
+                  </select>
+                </label>
+              </div>
+            </div>
+          }
+        }
+      }
+    }
+    @default { <cm-loading variant="rows" label="Loading submissions" /> }
+  }
+</div>

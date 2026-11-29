@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+.env
+appsettings.Local.json
+secrets.json

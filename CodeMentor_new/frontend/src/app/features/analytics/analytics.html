@@ -1,0 +1,149 @@
+<div class="cm-page cm-animate-in">
+  <cm-page-header title="Analytics" subtitle="Calculated by the CodeMentor API from your stored C# submissions.">
+    <a routerLink="/skills" class="btn btn-outline-secondary btn-sm"><cm-icon name="target" [size]="15" /> Skill tracker</a>
+    <a routerLink="/submit" class="btn btn-primary btn-sm"><cm-icon name="code" [size]="15" /> Submit code</a>
+  </cm-page-header>
+
+  @switch (vm.status()) {
+    @case ('error') { <cm-error-state [problem]="vm.error()" title="We couldn't load analytics" (retry)="load()" /> }
+    @case ('success') {
+      @if (vm.data(); as v) {
+        @if (v.analytics.totalSubmissions === 0) {
+          <cm-empty-state icon="chart" title="No analytics yet" message="Analytics are calculated from your real submissions. Submit some code and come back.">
+            <a routerLink="/submit" class="btn btn-primary mt-1">Submit code</a>
+          </cm-empty-state>
+        } @else if (bars(); as b) {
+          <!-- Summary KPIs -->
+          <div class="cm-grid stats mb-4" [cmStagger]="v.analytics.totalSubmissions">
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Total submissions</div>
+                <span class="stat-orb" style="background:var(--cm-lavender);color:var(--cm-lavender-ink)"><cm-icon name="layers" [size]="16" /></span>
+              </div>
+              <div class="value"><cm-count-up [value]="v.analytics.totalSubmissions" /></div>
+              <div class="hint">Stored in your student profile</div>
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Average score</div>
+                <span class="stat-orb" style="background:var(--cm-blue);color:var(--cm-blue-ink)"><cm-icon name="chart" [size]="16" /></span>
+              </div>
+              <div class="value" [class]="'value ' + (v.analytics.averageScore === null ? '' : bandClass(v.analytics.averageScore))">
+                @if (v.analytics.averageScore === null) {
+                  —
+                } @else {
+                  <cm-count-up [value]="v.analytics.averageScore" [decimals]="1" />
+                }
+                <span class="fs-6 text-muted-cm fw-normal">/ 100</span>
+              </div>
+              <div class="hint">Static-check coverage average</div>
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Improvement trend</div>
+                <span class="stat-orb" style="background:var(--cm-mint);color:var(--cm-mint-ink)"><cm-icon name="trend" [size]="16" /></span>
+              </div>
+              <div class="mt-2">
+                <span class="cm-badge" [class]="'cm-badge ' + trendBadge(v.analytics.trend.direction)">
+                  {{ trendLabel(v.analytics.trend.direction) }}
+                </span>
+              </div>
+              @if (v.analytics.trend.direction !== 'InsufficientData') {
+                <div class="hint mt-2 tnum">
+                  {{ v.analytics.trend.slopePerSubmission > 0 ? '+' : '' }}{{ v.analytics.trend.slopePerSubmission | number: '1.0-2' }} points per submission
+                </div>
+              } @else {
+                <div class="hint mt-2">Needs at least 3 submissions</div>
+              }
+            </div>
+
+            <div class="cm-card cm-stat cm-card-interactive" cmGlassSpot data-stagger>
+              <div class="stat-head">
+                <div class="label">Weakest skill</div>
+                <span class="stat-orb" style="background:var(--cm-peach);color:var(--cm-peach-ink)"><cm-icon name="alert" [size]="16" /></span>
+              </div>
+              @if (v.analytics.weakestSkills[0]; as w) {
+                <div class="value text">{{ w.topic }}</div>
+                <div class="hint tnum">{{ w.averageScore | number: '1.0-0' }}/100 across {{ w.evaluations }} {{ w.evaluations === 1 ? 'review' : 'reviews' }}</div>
+              } @else {
+                <div class="value text">—</div>
+                <div class="hint">No topic evaluations yet</div>
+              }
+            </div>
+          </div>
+
+          <!-- Timeline Range Filter + Score Trend -->
+          <div class="cm-card cm-card-body mb-4" cmGlassSpot>
+            <div class="cm-card-head">
+              <div>
+                <h2 class="cm-card-title mb-1">Overall score per submission</h2>
+                <div class="small text-muted-cm">Hover or focus any point to inspect the exact timestamp and score</div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="cm-source">analytics api</span>
+                <div class="d-flex gap-1" role="group" aria-label="Timeline window">
+                  <button type="button" class="cm-topic" [class.on]="range() === 'all'" (click)="range.set('all')">All time</button>
+                  <button type="button" class="cm-topic" [class.on]="range() === '30d'" (click)="range.set('30d')">30 days</button>
+                  <button type="button" class="cm-topic" [class.on]="range() === '7d'" (click)="range.set('7d')">7 days</button>
+                </div>
+              </div>
+            </div>
+            @if (filteredPoints().length) {
+              <cm-trend-chart [points]="filteredPoints()" />
+            } @else {
+              <p class="text-muted-cm small mb-0 py-4 text-center">No submissions in this time window.</p>
+            }
+          </div>
+
+          @if (filteredPoints().length) {
+            <div class="cm-card cm-card-body mb-4" cmGlassSpot>
+              <div class="cm-card-head">
+                <div>
+                  <h2 class="cm-card-title mb-1">Submission activity</h2>
+                  <div class="small text-muted-cm">Submissions grouped by active calendar date</div>
+                </div>
+                <span class="cm-source derived">derived</span>
+              </div>
+              <cm-activity-chart [points]="filteredPoints()" />
+            </div>
+          }
+
+          <!-- Topic Comparisons -->
+          <div class="cm-grid two mb-4">
+            <div class="cm-card cm-card-body" cmGlassSpot>
+              <div class="cm-card-head">
+                <h2 class="cm-card-title">Most attempted topics</h2>
+                <span class="cm-source">analytics api</span>
+              </div>
+              <cm-bar-list [items]="b.attempted" [max]="b.max" />
+            </div>
+
+            <div class="cm-card cm-card-body" cmGlassSpot>
+              <div class="cm-card-head">
+                <h2 class="cm-card-title">Weakest skills (lowest average)</h2>
+                <span class="cm-source">analytics api</span>
+              </div>
+              <cm-bar-list [items]="b.weakest" />
+            </div>
+          </div>
+
+          <!-- Methodology & Honest Static Analysis Disclosure -->
+          <div class="cm-card cm-card-body mb-4">
+            <h2 class="cm-card-title">How these numbers are calculated</h2>
+            <ul class="mb-0 small text-muted-cm">
+              <li class="mb-2"><strong style="color:var(--cm-white)">Score:</strong> {{ v.catalog.scoringMethod }} Optional capabilities marked <em>Not demonstrated</em> are not treated as runtime failures or deficiencies.</li>
+              <li class="mb-2"><strong style="color:var(--cm-white)">Trend:</strong> linear slope of overall score against submission order (at least 3 submissions required; &gt; +1 or &lt; −1 per submission counts as Improving or Declining).</li>
+              <li class="mb-2"><strong style="color:var(--cm-white)">Most attempted:</strong> distinct submissions tagged with each topic (top 5).</li>
+              <li><strong style="color:var(--cm-white)">Weakest skills:</strong> topics with the lowest average rule score across your submissions (lowest 3).</li>
+            </ul>
+          </div>
+
+          <cm-static-notice [detail]="v.catalog.limitations.join(' ')" />
+        }
+      }
+    }
+    @default { <cm-loading variant="cards" label="Loading analytics" /> }
+  }
+</div>
